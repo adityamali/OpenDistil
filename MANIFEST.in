@@ -1,0 +1,4 @@
+include uv.lock
+include recipes/optdigits_workflow_supervised.toml
+include recipes/optdigits_workflow_kd.toml
+include docs/ALPHA.md

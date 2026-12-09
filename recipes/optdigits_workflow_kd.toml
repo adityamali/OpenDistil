@@ -1,0 +1,117 @@
+version = 1
+name = "optdigits_kd"
+
+[inputs]
+dataset = "uci.optdigits.source.v1"
+
+[[stages]]
+id = "data"
+plugin = "dataset.optdigits.v1"
+[stages.inputs]
+source = "$dataset"
+[stages.config]
+
+[[stages]]
+id = "teacher"
+plugin = "fit.dense_hard.v1"
+[stages.inputs]
+training = "data.training"
+[stages.config]
+hidden_width = 128
+seed = 17
+epochs = 50
+batch_size = 128
+learning_rate = 0.003
+
+[[stages]]
+id = "hard"
+plugin = "fit.dense_hard.v1"
+[stages.inputs]
+training = "data.training"
+[stages.config]
+hidden_width = 24
+seed = 71
+epochs = 50
+batch_size = 128
+learning_rate = 0.003
+
+[[stages]]
+id = "cache"
+plugin = "score.dense_logits.v1"
+[stages.inputs]
+training = "data.training"
+model = "teacher.model"
+[stages.config]
+
+[[stages]]
+id = "distilled"
+plugin = "fit.dense_kd.v1"
+[stages.inputs]
+training = "data.training"
+logits = "cache.logits"
+[stages.config]
+hidden_width = 24
+seed = 71
+epochs = 50
+batch_size = 128
+learning_rate = 0.003
+temperature = 2.0
+soft_weight = 0.5
+
+[[stages]]
+id = "teacher_export"
+plugin = "export.dense_onnx.v1"
+[stages.inputs]
+model = "teacher.model"
+[stages.config]
+
+[[stages]]
+id = "hard_export"
+plugin = "export.dense_onnx.v1"
+[stages.inputs]
+model = "hard.model"
+[stages.config]
+
+[[stages]]
+id = "distilled_export"
+plugin = "export.dense_onnx.v1"
+[stages.inputs]
+model = "distilled.model"
+[stages.config]
+
+[[stages]]
+id = "teacher_eval"
+plugin = "eval.dense_onnx.v1"
+[stages.inputs]
+model = "teacher.model"
+runtime = "teacher_export.runtime"
+holdout = "data.holdout"
+[stages.config]
+min_accuracy = 0.90
+
+[[stages]]
+id = "hard_eval"
+plugin = "eval.dense_onnx.v1"
+[stages.inputs]
+model = "hard.model"
+runtime = "hard_export.runtime"
+holdout = "data.holdout"
+[stages.config]
+min_accuracy = 0.90
+
+[[stages]]
+id = "distilled_eval"
+plugin = "eval.dense_onnx.v1"
+[stages.inputs]
+model = "distilled.model"
+runtime = "distilled_export.runtime"
+holdout = "data.holdout"
+[stages.config]
+min_accuracy = 0.90
+
+[outputs]
+teacher_scorecard = "teacher_eval.report"
+hard_label_scorecard = "hard_eval.report"
+distilled_scorecard = "distilled_eval.report"
+distilled_checkpoint = "distilled.model"
+distilled_runtime = "distilled_export.runtime"
