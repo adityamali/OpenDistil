@@ -1,0 +1,46 @@
+version = 1
+name = "optdigits_supervised"
+
+[inputs]
+dataset = "uci.optdigits.source.v1"
+
+[[stages]]
+id = "data"
+plugin = "dataset.optdigits.v1"
+[stages.inputs]
+source = "$dataset"
+[stages.config]
+
+[[stages]]
+id = "student"
+plugin = "fit.dense_hard.v1"
+[stages.inputs]
+training = "data.training"
+[stages.config]
+hidden_width = 24
+seed = 71
+epochs = 50
+batch_size = 128
+learning_rate = 0.003
+
+[[stages]]
+id = "export"
+plugin = "export.dense_onnx.v1"
+[stages.inputs]
+model = "student.model"
+[stages.config]
+
+[[stages]]
+id = "evaluate"
+plugin = "eval.dense_onnx.v1"
+[stages.inputs]
+model = "student.model"
+runtime = "export.runtime"
+holdout = "data.holdout"
+[stages.config]
+min_accuracy = 0.90
+
+[outputs]
+checkpoint = "student.model"
+runtime = "export.runtime"
+scorecard = "evaluate.report"

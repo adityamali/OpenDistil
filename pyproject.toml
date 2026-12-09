@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opendistil"
+version = "0.1.0a1"
+description = "Model distillation, evaluation, and export workflows"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+
+[project.scripts]
+opendistil = "opendistil.__main__:main"
+
+[project.optional-dependencies]
+image-cpu = [
+    "numpy>=2,<3",
+    "onnx>=1.17,<2",
+    "onnxruntime>=1.20,<2",
+]
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+opendistil = ["teacher_gateway/qwen3_cabin_sources.json"]
