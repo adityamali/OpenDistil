@@ -6,9 +6,10 @@
 |---|---|
 | Core | Python 3.12 local SDK, CLI, TOML planner and explicitly registered Python stages. Planning and plugin discovery require only the standard library. |
 | `image-cpu` extra | The pinned Optdigits supervised and cached-logit KD workflows, including ONNX CPU export and held-out evaluation. Verification is scoped to Darwin arm64. Other platforms require their own verification. |
-| `qwen-mlx` | Apple silicon source-checkout engineering profile with separate locked dependencies. The installed alpha exposes the image CPU profile. Cabin quality, combined ONNX RAM and parity, and target Linux qualification remain open. |
+| `service` extra | Local authenticated FastAPI access to the same image CPU planner, runner, scorecards and manifest verification. See the [service guide](SERVICE.md). |
+| `qwen-mlx` | Experimental Apple silicon source code. The public alpha does not yet include a runnable recipe, approved input acquisition route or installed Qwen profile. Cabin quality and target Linux qualification remain open. |
 
-FastAPI, the operator UI, external deployment and additional model/task combinations remain roadmap items. Plugins are trusted Python registered by the caller and execute in the runner process. A recipe selects only registered plugin IDs.
+The operator UI, external deployment and additional model/task combinations remain roadmap items. Plugins are trusted Python registered by the caller and execute in the runner process. A recipe selects only registered plugin IDs.
 
 ## Optdigits inputs
 
@@ -29,7 +30,7 @@ Place the original UCI train and test files in one directory and pass that direc
 
 - Import `local_workflows`, `bundled_recipe`, `WorkflowRunner`, `StagePlugin`, `StageIO`, `Port`, `Output`, `RunResult`, `WorkflowError` and `WORKFLOW_PROFILES` from `opendistil.sdk`. Supply a recipe `Path` to `plan` or `run`. `plugins()` describes the registered stages and ports. `run` accepts named input paths and a fresh output directory and returns a manifest path and named output paths.
 - Register a `StagePlugin(id, inputs, outputs, parse_config, execute)` with `WorkflowRunner`. Use `Port(kind, external=False, purpose=None)` and `Output(kind, filename, purpose)` for bindings. The config callback returns a JSON-compatible `dict`. It can raise `ValueError` or `TypeError` to signal invalid config. The execution callback uses `StageIO` to resolve external sources, read or verify bound artifacts, and write declared outputs. Supported methods are `source`, `input_id`, `read`, `digest`, `input_file`, `input_parents`, `emit` and `file_outputs`.
-- Run `opendistil plugins`, `opendistil plan --recipe PATH` or `opendistil run --recipe PATH --input NAME=PATH --output PATH`. The `plan` and `run` commands also accept `--example optdigits-supervised` or `--example optdigits-kd` in place of `--recipe`. Use the same names with `bundled_recipe`. Successful CLI output is JSON. Workflow failures return nonzero with a diagnostic. The SDK raises `WorkflowError` for workflow errors and may propagate filesystem errors.
+- Run `opendistil plugins`, `opendistil plan --recipe PATH` or `opendistil run --recipe PATH --input NAME=PATH --output PATH`. The `plan` and `run` commands also accept `--example optdigits-supervised` or `--example optdigits-kd` in place of `--recipe`. Use the same names with `bundled_recipe`. The CLI also has `show`, `scorecards` and `verify` for completed runs, each with an optional expected manifest SHA-256. Successful CLI output is JSON. Workflow failures return nonzero with a diagnostic. The SDK raises `WorkflowError` for workflow errors and may propagate filesystem errors.
 
 ## Version 1 run manifest
 
