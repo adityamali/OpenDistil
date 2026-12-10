@@ -1,6 +1,6 @@
 # Alpha CI checks
 
-The [public workflow](../.github/workflows/release-checks.yml) runs on pull requests, pushes to `main`, and manual dispatch. It uses GitHub's standard `macos-15` Apple silicon runner with read-only repository permissions. The job runs unit, contract and release regression checks, builds a wheel and source distribution, installs each in a fresh Python 3.12 environment with locked dependency hashes, and repeats the fixture smoke checks from each install.
+The [public workflow](../.github/workflows/release-checks.yml) runs on pull requests, pushes to `main` or the `codex/item5-ci` review branch, and manual dispatch. It uses GitHub's standard `macos-15` Apple silicon runner with read-only repository permissions. The job runs unit, contract and release regression checks, builds a wheel and source distribution, installs each in a fresh Python 3.12 environment with locked dependency hashes, and repeats the fixture smoke checks from each install.
 
 The workflow uploads only a compact `receipt.json`. It binds the source commit and source-file digest, package hashes, test-log hashes, Python and uv versions, and the runner architecture. Test logs and package archives remain in the job workspace and are not uploaded. A failing check emits a `FAIL` receipt and a nonzero job exit.
 

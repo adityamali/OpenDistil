@@ -2,7 +2,7 @@ name: OpenDistil alpha checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/item5-ci]
   pull_request:
   workflow_dispatch:
 
