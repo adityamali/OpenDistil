@@ -37,7 +37,11 @@ else
   uv sync --locked --extra image-cpu --extra service
 fi
 for suite in unit contracts qa; do
-  env PYTHONPATH="$repo/src" .venv/bin/python -m unittest discover -s "tests/$suite" -v \
+  marker=$suite
+  if [[ "$suite" == contracts ]]; then
+    marker=contract
+  fi
+  env PYTHONPATH="$repo/src" .venv/bin/python -m pytest -m "$marker" "tests/$suite" -q \
     > "$evidence/$suite.log" 2>&1
 done
 

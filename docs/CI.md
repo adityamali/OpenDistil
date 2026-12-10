@@ -14,4 +14,4 @@ The fast gate uses public packages and synthetic fixtures. It does not require m
 
 Real Optdigits, Qwen and device profiling require separate controlled jobs and independently reviewed receipts. Do not register a persistent runner holding private model inputs against the public repository or upload its run directory or raw logs. A physical target device check still needs an assigned SKU and qualification profile.
 
-The current tests use `unittest`; a pytest-marked gate awaits a locked test dependency and CI replay. A passing local run does not substitute for a clean committed CI run and independent A5 audit.
+Source suites use the locked pytest development dependency and explicit `unit`, `contract` and `qa` markers. The clean installed smoke checks use Python's standard-library `unittest` runner, so pytest is not needed by package users. A passing local run does not substitute for a clean committed CI run and independent A5 audit.
