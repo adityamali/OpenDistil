@@ -1,12 +1,13 @@
 """Local OpenDistil recipe API. Register Python stages explicitly to extend it."""
 
 from pathlib import Path
+from opendistil.control_plane.application import inspect_run, run_scorecards
 
 from opendistil.platform.workflow import Output, Port, RunResult, StageIO, StagePlugin, WorkflowError, WorkflowRunner
 
 __all__ = [
     "Output", "Port", "RunResult", "StageIO", "StagePlugin", "WorkflowError", "WorkflowRunner", "WORKFLOW_PROFILES",
-    "bundled_recipe", "local_workflows",
+    "bundled_recipe", "local_workflows", "inspect_run", "run_scorecards",
 ]
 
 _PACKAGE = Path(__file__).resolve().parent
@@ -19,6 +20,7 @@ _RECIPES = {
     "optdigits-kd": "optdigits_workflow_kd.toml",
 }
 _FILES = (
+    "src/opendistil/control_plane/application.py", "src/opendistil/control_plane/http.py",
     "pyproject.toml", "src/opendistil/__main__.py", "src/opendistil/sdk.py",
     "src/opendistil/platform/workflow.py", "src/opendistil/platform/local_artifacts.py",
     "src/opendistil/contracts/dense_classifier.py",

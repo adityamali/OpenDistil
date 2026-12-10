@@ -1,0 +1,10 @@
+.opendistil/
+.venv/
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+.env
+.env.*
+!.env.example

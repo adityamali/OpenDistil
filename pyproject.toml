@@ -13,6 +13,7 @@ requires-python = ">=3.12,<3.13"
 opendistil = "opendistil.__main__:main"
 
 [project.optional-dependencies]
+service = ["fastapi==0.162.4", "uvicorn==0.54.0"]
 image-cpu = [
     "numpy>=2,<3",
     "onnx>=1.17,<2",

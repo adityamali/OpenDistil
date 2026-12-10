@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 
-from opendistil.sdk import WORKFLOW_PROFILES, WorkflowError, bundled_recipe, local_workflows
+from opendistil.sdk import WORKFLOW_PROFILES, WorkflowError, bundled_recipe, local_workflows, inspect_run, run_scorecards
 
 
 def _bindings(values: list[str]) -> dict[str, Path]:
@@ -24,6 +24,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="Select the allowlisted stage registry and local dependency lock")
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("plugins", help="List registered stages and their ports")
+    for name in ("show", "scorecards", "verify"):
+        inspect = actions.add_parser(name)
+        inspect.add_argument("--run", required=True, type=Path)
+        inspect.add_argument("--manifest-sha256")
     plan = actions.add_parser("plan", help="Validate and resolve a recipe without running it")
     run = actions.add_parser("run", help="Execute a validated recipe in a new output directory")
     for action in (plan, run):
@@ -39,6 +43,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.action in {"plan", "run"}:
             recipe_path = bundled_recipe(args.example) if args.example else args.recipe
         match args.action:
+            case "show" | "verify":
+                result = inspect_run(args.run, args.manifest_sha256)
+            case "scorecards":
+                result = run_scorecards(args.run, args.manifest_sha256)
             case "plugins":
                 result = runner.plugins()
             case "plan":
