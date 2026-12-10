@@ -20,6 +20,18 @@ image-cpu = [
     "onnxruntime>=1.20,<2",
 ]
 
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[tool.pytest.ini_options]
+addopts = "--strict-markers"
+testpaths = ["tests/unit", "tests/contracts", "tests/qa"]
+markers = [
+    "unit: fast module checks",
+    "contract: public interface and artifact contract checks",
+    "qa: release boundary and end-to-end fixture checks",
+]
+
 [tool.setuptools]
 include-package-data = false
 

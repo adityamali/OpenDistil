@@ -7,7 +7,7 @@ OpenDistil runs local model training, distillation, export and evaluation from v
 Use Python 3.12 and [uv](https://docs.astral.sh/uv/). Install the locked CPU and service dependencies from this checkout:
 
 ```sh
-uv sync --locked --extra image-cpu --extra service
+uv sync --locked --no-dev --extra image-cpu --extra service
 .venv/bin/opendistil plugins
 .venv/bin/opendistil plan --example optdigits-kd
 ```
