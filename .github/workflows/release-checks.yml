@@ -31,5 +31,6 @@ jobs:
         with:
           name: fast-${{ github.sha }}-${{ github.run_attempt }}
           path: .opendistil/ci/fast/receipt.json
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14

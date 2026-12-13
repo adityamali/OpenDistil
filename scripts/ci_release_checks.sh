@@ -51,7 +51,7 @@ if [[ -n "$wheelhouse" ]]; then
   build_args=(--offline --no-index --find-links "$wheelhouse")
   install_args=(--offline --no-index --find-links "$wheelhouse")
 fi
-uv build "${build_args[@]}" --out-dir "$evidence/dist" > "$evidence/build.log" 2>&1
+uv build ${build_args[@]+"${build_args[@]}"} --out-dir "$evidence/dist" > "$evidence/build.log" 2>&1
 uv export --locked --no-dev --extra image-cpu --extra service --no-emit-project \
   -o "$evidence/locked-requirements.txt" > "$evidence/export.log" 2>&1
 printf '%s\n' \
@@ -75,7 +75,7 @@ for kind in wheel sdist; do
   printf '\nopendistil[image-cpu,service] @ %s --hash=sha256:%s\n' "$uri" "$digest" \
     >> "$evidence/$kind-requirements.txt"
   uv venv --python 3.12 "$evidence/$kind-env"
-  uv --no-cache pip install "${install_args[@]}" --python "$evidence/$kind-env/bin/python" \
+  uv --no-cache pip install ${install_args[@]+"${install_args[@]}"} --python "$evidence/$kind-env/bin/python" \
     --require-hashes --require-build-hashes \
     --build-constraints "$evidence/build-constraints.txt" \
     -r "$evidence/$kind-requirements.txt" > "$evidence/$kind-install.log" 2>&1
