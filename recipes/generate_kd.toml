@@ -1,0 +1,88 @@
+version = 1
+name = "generation_kd"
+
+[inputs]
+dataset = "generation.source.v1"
+
+[[stages]]
+id = "data"
+plugin = "dataset.generation.v1"
+[stages.inputs]
+source = "$dataset"
+[stages.config]
+source_name = "tzdb-2026f-zone.tab"
+license = "LicenseRef-TZDB-Public-Domain"
+sha256 = "46c645c1c7bc4926b8644db3417efd9c4dc826775384d7b82856596c17e371af"
+
+[[stages]]
+id = "teacher"
+plugin = "fit.generation_hard.v1"
+[stages.inputs]
+training = "data.training"
+[stages.config]
+hidden_width = 96
+seed = 17
+epochs = 20
+batch_size = 128
+learning_rate = 0.003
+
+[[stages]]
+id = "hard"
+plugin = "fit.generation_hard.v1"
+[stages.inputs]
+training = "data.training"
+[stages.config]
+hidden_width = 32
+seed = 71
+epochs = 20
+batch_size = 128
+learning_rate = 0.003
+
+[[stages]]
+id = "cache"
+plugin = "score.generation_logits.v1"
+[stages.inputs]
+training = "data.training"
+model = "teacher.model"
+[stages.config]
+
+[[stages]]
+id = "distilled"
+plugin = "fit.generation_kd.v1"
+[stages.inputs]
+training = "data.training"
+logits = "cache.logits"
+[stages.config]
+hidden_width = 32
+seed = 71
+epochs = 20
+batch_size = 128
+learning_rate = 0.003
+temperature = 2.0
+soft_weight = 0.8
+
+[[stages]]
+id = "export"
+plugin = "export.generation.v1"
+[stages.inputs]
+model = "distilled.model"
+vocabulary = "data.vocabulary"
+[stages.config]
+
+[[stages]]
+id = "evaluate"
+plugin = "eval.generation.v1"
+[stages.inputs]
+teacher = "teacher.model"
+hard = "hard.model"
+student = "distilled.model"
+logits = "cache.logits"
+runtime = "export.runtime"
+lineage = "data.lineage"
+vocabulary = "data.vocabulary"
+holdout = "data.holdout"
+[stages.config]
+
+[outputs]
+model = "export.runtime"
+scorecard = "evaluate.report"

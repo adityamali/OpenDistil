@@ -14,6 +14,8 @@ class BuildWithResources(build_py):
         for source in (
             "pyproject.toml",
             "uv.lock",
+            "recipes/generate_kd.toml",
+            "recipes/search_kd.toml",
             "recipes/optdigits_workflow_supervised.toml",
             "recipes/optdigits_workflow_kd.toml",
         ):

@@ -2,3 +2,9 @@ include uv.lock
 include recipes/optdigits_workflow_supervised.toml
 include recipes/optdigits_workflow_kd.toml
 include docs/ALPHA.md
+include docs/SERVICE.md
+include recipes/search_kd.toml
+include docs/SEARCH.md
+include scripts/search_places.py
+include recipes/generate_kd.toml
+include docs/GENERATION.md
