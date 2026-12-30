@@ -2,6 +2,12 @@
 
 OpenDistil runs local model training, distillation, export and evaluation from versioned recipes. The current public alpha provides a pinned CPU image-classification example using UCI Optdigits, a NumPy student and ONNX Runtime inference. It exposes the same workflow through a Python SDK, CLI and optional local FastAPI service.
 
+## Offline search suggestions
+
+[Generate new phrases](docs/GENERATION.md) with the generate-kd recipe and generation-cpu profile. The offline travel demo uses a small next-word network. Use the generate command or QueryGenerator in Python with only the exported generator.npz file.
+
+[Train and try the search-kd recipe](docs/SEARCH.md) with a pinned place-name catalog or your own titles. The search-cpu profile trains a relevance teacher, distills a smaller student and exports a CPU ONNX model. Use the suggest command or reuse SearchIndex from Python.
+
 ## Quickstart
 
 Use Python 3.12 and [uv](https://docs.astral.sh/uv/). Install the locked CPU and service dependencies from this checkout:

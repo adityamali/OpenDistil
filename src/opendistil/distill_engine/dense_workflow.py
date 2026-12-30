@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Mapping
 from io import BytesIO
@@ -163,26 +164,70 @@ def _fit(io: StageIO, config: dict[str, int | float]) -> None:
     io.emit("fit", json_bytes(report), parents=("model",))
 
 
-def plugins() -> tuple[StagePlugin, ...]:
-    training = Port("optdigits.training.v1", purpose="training")
-    model = Port("dense.checkpoint.v1", purpose="model_checkpoint")
-    logits = Port("optdigits.class_logits.v1", purpose="training")
+def _score_same_training(io: StageIO, config: dict) -> None:
+    if io.input_id("training") not in io.input_parents("model"):
+        raise ValueError("Teacher was fitted on a different training artifact")
+    _score(io, config)
+
+
+def _plugins(dataset: str, family: str, score) -> tuple[StagePlugin, ...]:
+    training = Port(f"{dataset}.training.v1", purpose="training")
+    model = Port(f"{family}.checkpoint.v1", purpose="model_checkpoint")
+    logits = Port(f"{dataset}.class_logits.v1", purpose="training")
     fit_outputs = {
-        "model": Output("dense.checkpoint.v1", "model.npz", "model_checkpoint"),
-        "fit": Output("dense.fit_report.v1", "fit.json", "evidence"),
+        "model": Output(model.kind, "model.npz", "model_checkpoint"),
+        "fit": Output(f"{family}.fit_report.v1", "fit.json", "evidence"),
     }
     return (
         StagePlugin(
-            "fit.dense_hard.v1", {"training": training}, fit_outputs,
+            f"fit.{family}_hard.v1", {"training": training}, fit_outputs,
             lambda raw: _parse_fit_config(raw, distill=False), _fit,
         ),
         StagePlugin(
-            "score.dense_logits.v1", {"training": training, "model": model},
-            {"logits": Output("optdigits.class_logits.v1", "logits.npz", "training")},
-            no_config, _score,
+            f"score.{family}_logits.v1", {"training": training, "model": model},
+            {"logits": Output(logits.kind, "logits.npz", "training")},
+            no_config, score,
         ),
         StagePlugin(
-            "fit.dense_kd.v1", {"training": training, "logits": logits}, fit_outputs,
+            f"fit.{family}_kd.v1", {"training": training, "logits": logits}, fit_outputs,
             lambda raw: _parse_fit_config(raw, distill=True), _fit,
         ),
     )
+
+
+def plugins() -> tuple[StagePlugin, ...]:
+    return _plugins("optdigits", "dense", _score)
+
+
+def search_plugins() -> tuple[StagePlugin, ...]:
+    """Use the shared dense trainer on query-candidate pairs with distinct artifact kinds."""
+    return _plugins("search", "search", _score_same_training)
+
+
+def _export_generation(io: StageIO, _config: dict) -> None:
+    import numpy as np
+
+    dataset = io.input_id("vocabulary").split(".")[0]
+    parents = io.input_parents("model")
+    if f"{dataset}.training" not in parents or not any(p.endswith(".logits") for p in parents):
+        raise ValueError("Expected a distilled model trained with the supplied vocabulary")
+    vocab = json.loads(io.read("vocabulary"))
+    if (not isinstance(vocab, list) or len(vocab) < 2 or vocab[0] != "<eos>"
+            or any(not isinstance(token, str) or token.split() != [token] for token in vocab)
+            or len(set(vocab)) != len(vocab)):
+        raise ValueError("Expected a unique word vocabulary with <eos> at index zero")
+    model = _model(io.read("model"), feature_count=2 * len(vocab), class_count=len(vocab))
+    tensors = {name: getattr(model, name) for name in _PARAMETERS}
+    io.emit("runtime", _pack(**tensors, vocab=np.asarray(vocab)))
+
+
+def generation_plugins() -> tuple[StagePlugin, ...]:
+    """Train next-word models and bundle the distilled weights with their vocabulary."""
+    export = StagePlugin(
+        "export.generation.v1",
+        {"model": Port("generation.checkpoint.v1", purpose="model_checkpoint"),
+         "vocabulary": Port("generation.vocabulary.v1", purpose="training")},
+        {"runtime": Output("generation.runtime.v1", "generator.npz", "cpu_inference")},
+        no_config, _export_generation,
+    )
+    return (*_plugins("generation", "generation", _score_same_training), export)
