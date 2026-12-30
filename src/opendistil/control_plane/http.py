@@ -9,10 +9,12 @@ import re
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 
-from opendistil.control_plane.application import inspect_run, run_scorecards
+from opendistil.control_plane.application import _json_document, inspect_run, run_scorecards
 from opendistil.sdk import WorkflowError, WorkflowRunner
 
 
@@ -45,6 +47,12 @@ def create_app(
     app = FastAPI(title="OpenDistil", version="0.1.0a1", docs_url=None, redoc_url=None, openapi_url=None)
     bearer = HTTPBearer(auto_error=False)
 
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request, error):
+        # Validation inputs/context can contain NaN or non-serializable objects.
+        # Keep the wire error finite and avoid reflecting caller-supplied values.
+        return JSONResponse(status_code=422, content={"detail": "Invalid request"})
+
     def authorized(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
         if credentials is None or not hmac.compare_digest(credentials.credentials.encode(), token.encode()):
             raise HTTPException(401, "Valid bearer credentials required", headers={"WWW-Authenticate": "Bearer"})
@@ -58,7 +66,11 @@ def create_app(
         if not re.fullmatch(r"[0-9a-f]{32}", run_id):
             raise HTTPException(404, "Unknown run")
         path = root / run_id
-        if path.is_symlink() or not path.is_dir():
+        if path.is_symlink():
+            raise HTTPException(404, "Unknown run")
+        if not path.is_dir():
+            if (receipts / run_id).exists():
+                raise HTTPException(409, "Run has no sealed manifest")
             raise HTTPException(404, "Unknown run")
         return path
 
@@ -68,11 +80,17 @@ def create_app(
         if path.is_symlink() or not path.is_file():
             raise HTTPException(409, "Run has no sealed manifest")
         try:
-            receipt = json.loads((receipts / run_id).read_bytes())
+            receipt_path = receipts / run_id
+            if receipt_path.is_symlink() or not receipt_path.is_file():
+                raise ValueError("Receipt is not a regular non-symlink file")
+            receipt = _json_document(receipt_path.read_bytes())
             if receipt["status"] != "complete":
                 raise ValueError("Incomplete run")
-            document = inspect_run(directory, receipt["sha256"])
-        except (WorkflowError, OSError, ValueError, KeyError, TypeError) as error:
+            expected = receipt["sha256"]
+            if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected):
+                raise ValueError("Invalid receipt anchor")
+            document = inspect_run(directory, expected)
+        except (WorkflowError, OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
             raise HTTPException(409, "Run evidence verification failed") from error
         return directory, document, receipt["sha256"]
 

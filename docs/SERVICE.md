@@ -32,3 +32,5 @@ Jobs execute synchronously in process. Concurrent requests use distinct run dire
 The SDK exposes the same run inspection and report functions through `inspect_run(path, expected_sha256=None)` and `run_scorecards(path, expected_sha256=None)`. The CLI exposes `show`, `scorecards` and `verify`, each taking `--run PATH` and an optional trusted `--manifest-sha256 HASH`. An expected manifest hash anchors local inspection to previously approved evidence. The HTTP service supplies this hash from its receipt.
 
 The runner used by `create_app` is the same `WorkflowRunner` returned by `local_workflows()`. Recipe validation and model execution follow the existing SDK and CLI path.
+
+Request validation errors return a bounded 422 response without echoing request values. A known failed or running receipt returns 409 even if preflight stopped before a run directory was created. Unknown run IDs return 404. Completed receipts require a regular, non-symlink file and a valid SHA-256 anchor; missing, null or malformed anchors fail verification with 409.

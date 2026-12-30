@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 
-from opendistil.sdk import WORKFLOW_PROFILES, WorkflowError, bundled_recipe, local_workflows, inspect_run, run_scorecards
+from opendistil.sdk import QueryGenerator, SearchIndex, WORKFLOW_PROFILES, WorkflowError, bundled_recipe, local_workflows, inspect_run, run_scorecards
 
 
 def _bindings(values: list[str]) -> dict[str, Path]:
@@ -24,6 +24,13 @@ def main(argv: list[str] | None = None) -> int:
                         help="Select the allowlisted stage registry and local dependency lock")
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("plugins", help="List registered stages and their ports")
+    generate = actions.add_parser("generate", help="Generate offline query completions from a neural model")
+    generate.add_argument("--model", required=True, type=Path)
+    generate.add_argument("--query", required=True)
+    suggest = actions.add_parser("suggest", help="Rank five offline catalog suggestions")
+    suggest.add_argument("--model", required=True, type=Path)
+    suggest.add_argument("--catalog", required=True, type=Path)
+    suggest.add_argument("--query", required=True)
     for name in ("show", "scorecards", "verify"):
         inspect = actions.add_parser(name)
         inspect.add_argument("--run", required=True, type=Path)
@@ -33,7 +40,7 @@ def main(argv: list[str] | None = None) -> int:
     for action in (plan, run):
         recipe = action.add_mutually_exclusive_group(required=True)
         recipe.add_argument("--recipe", type=Path)
-        recipe.add_argument("--example", metavar="NAME", help="Use optdigits-supervised or optdigits-kd")
+        recipe.add_argument("--example", metavar="NAME", help="Use optdigits-supervised, optdigits-kd search-kd (--profile search-cpu) or generate-kd (--profile generation-cpu)")
     run.add_argument("--input", action="append", default=[], metavar="NAME=PATH")
     run.add_argument("--output", required=True, type=Path)
     args = parser.parse_args(argv)
@@ -47,6 +54,10 @@ def main(argv: list[str] | None = None) -> int:
                 result = inspect_run(args.run, args.manifest_sha256)
             case "scorecards":
                 result = run_scorecards(args.run, args.manifest_sha256)
+            case "generate":
+                result = QueryGenerator(args.model).suggest(args.query)
+            case "suggest":
+                result = SearchIndex(args.model, args.catalog).suggest(args.query)
             case "plugins":
                 result = runner.plugins()
             case "plan":
